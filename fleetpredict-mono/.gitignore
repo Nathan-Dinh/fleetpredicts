@@ -1,0 +1,118 @@
+# Dependencies
+node_modules/
+apps/**/node_modules/
+
+# Build output
+dist/
+dist-ssr/
+build/
+.output/
+coverage/
+*.tsbuildinfo
+*.local
+
+.nuxt/
+.nitro/
+
+apps/api/dist/
+apps/api/coverage/
+apps/web/dist/
+apps/web/.nuxt/
+apps/web/.output/
+
+# Vue / Vite auto-generated
+auto-imports.d.ts
+components.d.ts
+
+# Logs
+logs/
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Environment variables
+.env
+.env.*
+*.env
+!.env.example
+
+# n8n credentials file - contains plaintext secrets.
+# A sanitized template is kept as credentials.example.json.
+services/n8n-fleetpredict-automation/credentials.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor directories and files
+.idea/
+.idea
+*.swp
+*.sw?
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Caches
+.cache/
+.eslintcache
+.prettier-cache
+
+# Testing
+playwright-report/
+test-results/
+TEST*.xml
+__screenshots__/
+/cypress/videos/
+/cypress/screenshots/
+
+# Temporary
+.tmp/
+temp/
+
+# Compiled binaries
+*.class
+*.jar
+*.war
+*.exe
+*.app
+
+# Media files
+*.mp4
+*.mov
+*.avi
+*.wmv
+*.flv
+*.tiff
+
+# Python (fleetpredict-ml)
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Python virtual environments
+.venv
+venv/
+env/
+
+# FleetPredict ML - project-specific
+data/
+models/*.joblib
+models/*.model
+
+# Local working notes
+progress_log.md
+
+# PyCaret / CatBoost artifacts (auto-generated during training)
+catboost_info/
+notebooks/catboost_info/
+notebooks/logs.log

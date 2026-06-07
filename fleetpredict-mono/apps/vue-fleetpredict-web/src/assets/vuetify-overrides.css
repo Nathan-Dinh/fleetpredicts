@@ -1,0 +1,111 @@
+/* ============================================
+   VUETIFY COMPONENT OVERRIDES — DASHBOARD DARK MODE
+   Only loaded in dashboard layouts (Management + Member).
+   These override Vuetify's default component styles with
+   intentional design decisions for the dashboard theme.
+   ============================================ */
+
+/* ============================================
+   INTENTIONAL TRANSPARENCY
+   Vuetify's dark theme fills these with --v-theme-surface
+   by default; we want them transparent instead.
+   ============================================ */
+
+.dark .v-data-table {
+  background: transparent;
+}
+
+.dark .v-data-table__tr:hover {
+  background: var(--color-hover-overlay);
+}
+
+.dark .v-list {
+  background: transparent;
+}
+
+.dark .v-menu > .v-overlay__content {
+  background: transparent;
+}
+
+/* ============================================
+   CUSTOM INTERACTIVE STATES
+   ============================================ */
+
+.dark .v-list-item {
+  color: var(--color-secondary);
+}
+
+.dark .v-list-item:hover {
+  background: var(--color-border);
+}
+
+.dark .v-list-item--active {
+  background: var(--color-brand-active-bg);
+  color: var(--color-brand-light);
+}
+
+.dark .v-btn--variant-text {
+  color: var(--color-muted);
+}
+
+.dark .v-btn--variant-text:hover {
+  background: var(--color-border);
+}
+
+/* ============================================
+   DARK HEADER
+   ============================================ */
+
+.dark header {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+/* ============================================
+   FORM FIELDS
+   ============================================ */
+
+.dark .v-field--variant-outlined .v-field__outline {
+  --v-field-border-opacity: 0.3;
+}
+
+.dark .v-field__input,
+.dark .v-select__selection-text,
+.dark .v-text-field input {
+  color: var(--color-secondary);
+}
+
+.dark .v-label {
+  color: var(--color-muted);
+}
+
+/* ============================================
+   STEPPER
+   ============================================ */
+
+.v-stepper-header {
+  box-shadow: none;
+}
+
+/* ============================================
+   ORGANIZATION PAGE
+   Input border-radius and members table header styling.
+   Uses plain selectors (no :deep) since this is a global file.
+   ============================================ */
+
+.org-input .v-field {
+  border-radius: 8px;
+}
+
+.members-table .v-data-table__thead th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--v-theme-on-surface);
+  opacity: 0.5;
+}
+
+.members-table .v-data-table__tr:last-child td {
+  border-bottom: none;
+}

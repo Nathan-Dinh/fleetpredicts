@@ -1,0 +1,24 @@
+# Exclude large directories never needed in any build
+.git
+.DS_Store
+node_modules
+**/node_modules
+
+# Exclude previously compiled output (rebuilt in Docker)
+**/dist
+
+# Exclude Supabase local config (not needed in containers)
+supabase
+
+# Exclude test/dev artifacts
+**/coverage
+**/playwright-report
+**/test-results
+**/*.log
+
+# Exclude editor config
+**/.vscode
+**/.idea
+
+# Exclude local env overrides (.env.production is intentionally kept)
+**/.env*.local

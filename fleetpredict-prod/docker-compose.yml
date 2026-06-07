@@ -1,0 +1,172 @@
+# =============================================================================
+# FleetPredict Docker Compose Configuration
+# =============================================================================
+# Usage:
+#   Start all services:     docker compose up -d
+#   Rebuild and start:      docker compose up -d --build
+#   View logs:              docker compose logs -f [service]
+#   Stop all:               docker compose down
+#   Stop and remove data:   docker compose down -v
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Frontend Web Nginx Server
+  # ---------------------------------------------------------------------------
+  # Combines the Vue.js SPA build + Nginx to serve static files.
+  # Accessible internally via the Docker network at port 80.
+  web:
+    image: your-dockerhub-username/fleetpredict-web-nginx:latest
+    volumes:
+      - ./secrets:/etc/nginx/certs:ro
+    platform: linux/amd64
+    container_name: fleetpredict-web
+    restart: unless-stopped
+    expose:
+      - "80" # internal only
+    networks:
+      - fleetpredict-network
+
+  # ---------------------------------------------------------------------------
+  # Nginx Reverse Proxy
+  # ---------------------------------------------------------------------------
+  # Single entry point for all services. Routes requests based on URL path.
+  # Only this service is exposed to the internet.
+  nginx:
+    image: your-dockerhub-username/fleetpredict-reverse-proxy-nginx:latest
+    volumes:
+      - ./secrets/certs:/etc/nginx/certs:ro
+    platform: linux/amd64
+    container_name: fleetpredict-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80" # HTTP
+      - "443:443" # HTTPS (configure SSL in nginx)
+    depends_on:
+      - web
+      - fastify-api
+    networks:
+      - fleetpredict-network
+
+  fastify-api:
+    image: your-dockerhub-username/fleetpredict-api:latest
+    env_file:
+      - ./secrets/fleetpredict-api/.env
+    platform: linux/amd64
+    container_name: fleetpredict-api
+    restart: unless-stopped
+    depends_on:
+      - redis
+      - fleetpredict-ml
+    expose:
+      - "6007"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:6007/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - fleetpredict-network
+
+  # ---------------------------------------------------------------------------
+  # Python FastAPI ML Service (fleetpredict-ml)
+  # ---------------------------------------------------------------------------
+  # Serves XGBoost maintenance prediction model via POST /predict.
+  # Accessible internally at port 8000 via container name "fleetpredict-ml".
+  # n8n calls this service for the vehicle:created async prediction pipeline.
+  fleetpredict-ml:
+    image: your-dockerhub-username/fleetpredict-ml:latest
+    env_file:
+      - ./secrets/redis-fleetpredict/.env
+    platform: linux/amd64
+    container_name: fleetpredict-ml
+    restart: unless-stopped
+    depends_on:
+      - redis
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - fleetpredict-network
+
+  # ---------------------------------------------------------------------------
+  # Redis Cache
+  # ---------------------------------------------------------------------------
+  # In-memory data store for caching and session management.
+  # Accessible internally at port 6379, not exposed to the internet.
+  redis:
+    image: your-dockerhub-username/fleetpredict-redis:latest
+    env_file:
+      - ./secrets/redis-fleetpredict/.env
+    platform: linux/amd64
+    # `$$REDIS_PASSWORD` escapes Docker Compose interpolation so the container
+    # shell expands it from the env_file at runtime instead of baking the
+    # password into the compose file.
+    command: sh -c 'redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes'
+    container_name: fleetpredict-redis
+    restart: unless-stopped
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - fleetpredict-network
+
+  # ---------------------------------------------------------------------------
+  # N8N – Data orchestration and automation
+  # ---------------------------------------------------------------------------
+  # Workflow automation tool to connect APIs, databases, and services without code.
+  # Accessible at port 5678 with basic auth. Configure N8N_HOST and WEB
+  n8n:
+    image: your-dockerhub-username/fleetpredict-n8n:latest
+    platform: linux/amd64
+    restart: unless-stopped
+    expose:
+      - "5678"
+    env_file:
+      - ./secrets/n8n-fleetpredict-automation/.env
+    volumes:
+      - ./data/n8n:/home/node/.n8n
+    # Import the Redis credential first (referenced by the workflow's trigger
+    # node), then the workflow itself. import:workflow leaves the workflow as
+    # a draft, so publish:workflow --id=<stable id from workflow.json> is what
+    # actually activates the vehicle:created Redis trigger.
+    entrypoint: ["tini", "--", "/bin/sh", "-c"]
+    command: ["n8n import:credentials --input=/workflows/credentials.json; n8n import:workflow --input=/workflows/workflow.json; n8n publish:workflow --id=Oujj1yeCDOLCWo4O; n8n start"]
+    networks:
+      - fleetpredict-network
+
+  # ---------------------------------------------------------------------------
+  # Watchtower – Automatic Image Updates
+  # ---------------------------------------------------------------------------
+  # Monitors running containers and pulls new images from Docker Hub.
+  # When a new image is detected, the container is gracefully restarted.
+  watchtower:
+    image: containrrr/watchtower:1.7.1
+    container_name: fleetpredict-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - WATCHTOWER_CLEANUP=true
+      - WATCHTOWER_POLL_INTERVAL=300
+    networks:
+      - fleetpredict-network
+
+# =============================================================================
+# Networks
+# =============================================================================
+# All services communicate on this private network using container names as hostnames.
+networks:
+  fleetpredict-network:
+    driver: bridge

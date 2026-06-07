@@ -1,0 +1,20 @@
+{
+  "name": "fleetpredict-mono",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/javascript-fleetpredict-api",
+    "services/python-fleetpredict-ml",
+    "apps/vue-fleetpredict-web"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "build:web": "npm run build -w vue-fleetpredict-web",
+    "build:api": "npm run build -w javascript-fleetpredict-api  ",
+    "dev:web": "npm run dev -w vue-fleetpredict-web",
+    "dev:api": "npm run dev -w javascript-fleetpredict-api",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test:unit -w fleetpredict-web"
+  }
+}

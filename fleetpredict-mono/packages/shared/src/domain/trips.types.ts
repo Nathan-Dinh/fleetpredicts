@@ -1,0 +1,2 @@
+// Trip domain types
+export {}

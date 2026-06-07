@@ -1,0 +1,169 @@
+# =============================================================================
+# FleetPredict Docker Compose Configuration
+# =============================================================================
+# Usage:
+#   Start all services:     docker compose up -d
+#   Rebuild and start:      docker compose up -d --build
+#   View logs:              docker compose logs -f [service]
+#   Stop all:               docker compose down
+#   Stop and remove data:   docker compose down -v
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Frontend Web Nginx Server
+  # ---------------------------------------------------------------------------
+  # Combines the Vue.js SPA build + Nginx to serve static files.
+  # Accessible internally via the Docker network at port 80.
+  web:
+    build:
+      context: .
+      dockerfile: ./apps/vue-fleetpredict-web/Dockerfile
+    platform: linux/amd64
+    container_name: fleetpredict-web
+    restart: unless-stopped
+    expose:
+      - "80" # internal only
+    networks:
+      - fleetpredict-network
+
+  # ---------------------------------------------------------------------------
+  # Nginx Reverse Proxy
+  # ---------------------------------------------------------------------------
+  # Single entry point for all services. Routes requests based on URL path.
+  # Only this service is exposed to the internet.
+  nginx:
+    build:
+      context: .
+      dockerfile: ./services/nginx-fleetpredict-reverse-proxy/Dockerfile
+      args:
+        CONFIG_FILE: nginx.dev.conf
+    platform: linux/amd64
+    container_name: fleetpredict-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - web
+      - fastify-api
+    networks:
+      - fleetpredict-network
+
+  fastify-api:
+    build:
+      context: .
+      dockerfile: ./services/javascript-fleetpredict-api/Dockerfile
+    env_file:
+      - ./services/javascript-fleetpredict-api/.env
+    platform: linux/amd64
+    container_name: fleetpredict-api
+    restart: unless-stopped
+    depends_on:
+      - redis
+      - fleetpredict-ml
+    expose:
+      - "6007"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:6007/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - fleetpredict-network
+
+  # ---------------------------------------------------------------------------
+  # Python FastAPI ML Service (fleetpredict-ml)
+  # ---------------------------------------------------------------------------
+  # Serves XGBoost maintenance prediction model via POST /predict.
+  # Accessible internally at port 8000 via container name "fleetpredict-ml".
+  # The Fastify API calls this service using FLEETPREDICT_ML_URL env var.
+  fleetpredict-ml:
+    build:
+      context: ./services/fleetpredict-ml
+      dockerfile: Dockerfile
+    platform: linux/amd64
+    container_name: fleetpredict-ml
+    restart: unless-stopped
+    env_file:
+      - ./services/redis-fleetpredict/.env
+    depends_on:
+      - redis
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - fleetpredict-network
+
+  # ---------------------------------------------------------------------------
+  # Redis Cache
+  # ---------------------------------------------------------------------------
+  # In-memory data store for caching and session management.
+  # Accessible internally at port 6379, not exposed to the internet.
+  redis:
+    build: ./services/redis-fleetpredict
+    env_file:
+      - ./services/redis-fleetpredict/.env
+    platform: linux/amd64
+    # `$$REDIS_PASSWORD` escapes Docker Compose interpolation so the container
+    # shell expands it from the env_file at runtime instead of baking the
+    # password into the compose file.
+    command: sh -c 'redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes'
+    container_name: fleetpredict-redis
+    restart: unless-stopped
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - fleetpredict-network
+
+  # ---------------------------------------------------------------------------
+  # N8N – Data orchestration and automation
+  # ---------------------------------------------------------------------------
+  # Workflow automation tool to connect APIs, databases, and services without code.
+  # Accessible at port 5678 with basic auth. Configure N8N_HOST and WEB
+  n8n:
+    build: ./services/n8n-fleetpredict-automation
+    restart: always
+    ports:
+      - "5678:5678"
+    env_file:
+      - ./services/n8n-fleetpredict-automation/.env
+    volumes:
+      # Use a named volume (not a bind mount) — bind-mounting n8n's data dir
+      # on macOS triggers EAGAIN errors via Docker Desktop's VirtioFS layer.
+      - n8n-data:/home/node/.n8n
+    # workflow.json is COPY'd into the image at /workflows/workflow.json by
+    # the Dockerfile, so no bind mount is needed.
+    entrypoint: ["tini", "--", "/bin/sh", "-c"]
+    # Import the Redis credential first (referenced by the workflow's trigger
+    # node), then the workflow itself. import:workflow leaves the workflow as
+    # a draft, so publish:workflow --id=<stable id from workflow.json> is what
+    # actually activates the vehicle:created Redis trigger.
+    command: ["n8n import:credentials --input=/workflows/credentials.json; n8n import:workflow --input=/workflows/workflow.json; n8n publish:workflow --id=Oujj1yeCDOLCWo4O; n8n start"]
+    networks:
+      - fleetpredict-network
+
+# =============================================================================
+# Networks
+# =============================================================================
+# All services communicate on this private network using container names as hostnames.
+networks:
+  fleetpredict-network:
+    driver: bridge
+
+# =============================================================================
+# Volumes
+# =============================================================================
+volumes:
+  n8n-data:

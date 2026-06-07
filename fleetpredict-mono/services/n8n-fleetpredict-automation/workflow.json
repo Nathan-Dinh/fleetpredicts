@@ -1,0 +1,64 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "channels": "vehicle:created",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redisTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "id": "635023f3-3cd5-4a26-945a-8618ab46df32",
+      "name": "Redis Trigger",
+      "credentials": {
+        "redis": {
+          "id": "MjKsoCUcMsgDaNj5",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://fleetpredict-ml:8000/predict",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => { const m = typeof $json.message === 'string' ? JSON.parse($json.message) : $json; return { ...m.features, predictionId: m.predictionId, vehicleId: m.vehicleId }; })() }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "Call ML /predict"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Redis Trigger": {
+      "main": [
+        [
+          {
+            "node": "Call ML /predict",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "02f596ba-511e-4512-baf1-8085652725de",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1f2090a7f63a33983860dfb75b95abd78940119ae4aa7b816abb9ce769c2959e"
+  },
+  "id": "Oujj1yeCDOLCWo4O",
+  "tags": []
+}

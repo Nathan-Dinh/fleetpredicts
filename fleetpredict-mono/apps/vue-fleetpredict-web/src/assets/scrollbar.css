@@ -1,0 +1,21 @@
+/* ============================================
+   SCROLLBAR STYLES (webkit only - no Tailwind equivalent)
+   ============================================ */
+
+/* Horizontal scroll tables */
+.scrollbar-thin::-webkit-scrollbar {
+  height: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-hover);
+}

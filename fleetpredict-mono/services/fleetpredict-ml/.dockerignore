@@ -1,0 +1,21 @@
+# Exclude training/EDA files from Docker image (serving only)
+.git
+.gitignore
+.venv
+venv/
+env/
+__pycache__
+*.pyc
+
+# Notebooks and data (not needed for serving)
+notebooks/
+data/
+catboost_info/
+
+# Docs and tests
+*.md
+test_api.py
+environment.yml
+
+# Empty placeholder
+api/

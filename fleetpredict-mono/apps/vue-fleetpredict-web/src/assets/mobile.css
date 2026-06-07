@@ -1,0 +1,23 @@
+/* ============================================
+   MOBILE RESPONSIVE UTILITIES
+   ============================================ */
+
+/* Touch-friendly targets on mobile.
+   NOTE: These target Vuetify internal class names (.v-btn--size-small etc.)
+   which may change between Vuetify major versions. If styles break after a
+   Vuetify upgrade, check these selectors first. */
+@media (max-width: 640px) {
+  .v-btn--size-small {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  .v-list-item {
+    min-height: 48px !important;
+  }
+
+  .v-data-table__tr td {
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+  }
+}
